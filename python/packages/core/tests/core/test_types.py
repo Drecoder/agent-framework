@@ -583,6 +583,24 @@ def test_finalized_response_clears_merge_modes_recursively() -> None:
     assert content.inputs[0].merge_mode is None
 
 
+def test_from_updates_does_not_mutate_input_update_contents() -> None:
+    def update(arguments: dict[str, object], merge_mode: Literal["append", "replace"]) -> ChatResponseUpdate:
+        call = Content.from_function_call("call-1", "weather", id="item-1", arguments=arguments, merge_mode=merge_mode)
+        return ChatResponseUpdate(role="assistant", message_id="m1", contents=[call])
+
+    snapshot = update({"city": "Oslo"}, "replace")
+
+    response = ChatResponse.from_updates([snapshot])
+
+    assert response.messages[0].contents[0] is not snapshot.contents[0]
+    assert snapshot.contents[0].merge_mode == "replace"
+    replayed = ChatResponse.from_updates([
+        update({"city": "Rome", "hour": 12}, "append"),
+        ChatResponseUpdate.from_json(snapshot.to_json()),
+    ])
+    assert replayed.messages[0].contents[0].arguments == {"city": "Oslo"}
+
+
 # region: Image generation content
 
 

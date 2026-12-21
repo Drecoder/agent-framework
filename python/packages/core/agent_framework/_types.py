@@ -2840,7 +2840,7 @@ def _merge_function_call_content(message: Message, content: Content) -> None:
             return
         # A tagged chunk that matches no in-progress call is a new call, not a
         # continuation - an untagged trailing item would silently absorb it otherwise.
-        message.contents.append(content)
+        message.contents.append(shallow_copy(content))
         return
     if message.contents and message.contents[-1].type == "function_call":
         try:
@@ -2848,7 +2848,7 @@ def _merge_function_call_content(message: Message, content: Content) -> None:
             return
         except (AdditionItemMismatch, ContentError):
             pass
-    message.contents.append(content)
+    message.contents.append(shallow_copy(content))
 
 
 def _merge_content_run(run: list[Content], type_str: Literal["text", "text_reasoning"]) -> Content:
